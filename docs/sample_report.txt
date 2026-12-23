@@ -1,0 +1,55 @@
+National Social Issues and Analytical Statistics Engine  (61 regions)
+
+== Indicator statistics ==
+poverty      n=61 mean=25.55 median=23.60 var=91.83 sd=9.58 CV=0.375 min=5.20 max=47.90
+unemployment n=61 mean=6.52 median=6.60 var=1.96 sd=1.40 CV=0.215 min=2.60 max=9.80
+literacy     n=61 mean=58.49 median=58.60 var=137.93 sd=11.74 CV=0.201 min=36.00 max=97.60
+healthcare   n=61 mean=54.85 median=56.60 var=121.55 sd=11.02 CV=0.201 min=30.60 max=78.40
+inflation    n=61 mean=11.57 median=11.70 var=1.10 sd=1.05 CV=0.091 min=8.90 max=13.60
+crime        n=61 mean=41.05 median=40.30 var=51.54 sd=7.18 CV=0.175 min=26.60 max=60.20
+severity     n=61 mean=52.53 median=51.12 var=223.60 sd=14.95 CV=0.285 min=5.45 max=84.34
+
+== Correlation matrix (Pearson r) ==
+                 povertyunemployment    literacy  healthcare   inflation       crime
+     poverty       1.000       0.471      -0.735      -0.717       0.373       0.025
+unemployment       0.471       1.000      -0.574      -0.417       0.331      -0.164
+    literacy      -0.735      -0.574       1.000       0.678      -0.388       0.028
+  healthcare      -0.717      -0.417       0.678       1.000      -0.306      -0.015
+   inflation       0.373       0.331      -0.388      -0.306       1.000      -0.227
+       crime       0.025      -0.164       0.028      -0.015      -0.227       1.000
+
+Top 10 crisis zones (max-heap):
+ 1. BL-09    Kalat              Balochistan         SI= 84.3  pov=47.9 unemp= 9.0 lit=43.9 health=35.9 infl=12.5 crime=38.9
+ 2. BL-01    Quetta             Balochistan         SI= 81.4  pov=43.2 unemp= 8.2 lit=41.5 health=35.3 infl=12.5 crime=43.3
+ 3. BL-05    Sibi               Balochistan         SI= 81.3  pov=37.8 unemp= 9.8 lit=36.0 health=30.6 infl=11.8 crime=36.5
+ 4. BL-07    Loralai            Balochistan         SI= 76.6  pov=40.4 unemp= 6.9 lit=46.4 health=31.1 infl=12.8 crime=41.0
+ 5. BL-02    Gwadar             Balochistan         SI= 75.7  pov=44.5 unemp= 7.5 lit=41.0 health=37.7 infl=12.2 crime=33.4
+ 6. BL-06    Zhob               Balochistan         SI= 75.0  pov=40.3 unemp= 7.7 lit=41.8 health=34.5 infl=12.1 crime=35.6
+ 7. BL-03    Kech               Balochistan         SI= 74.4  pov=43.0 unemp= 7.6 lit=42.9 health=41.5 infl=12.7 crime=31.3
+ 8. BL-04    Khuzdar            Balochistan         SI= 73.6  pov=37.3 unemp= 7.4 lit=41.2 health=39.5 infl=12.0 crime=45.7
+ 9. BL-08    Nasirabad          Balochistan         SI= 70.7  pov=42.0 unemp= 6.0 lit=40.4 health=37.7 infl=10.6 crime=52.1
+10. KP-01    Peshawar           Khyber Pakhtunkhwa  SI= 70.3  pov=32.7 unemp= 7.4 lit=48.7 health=45.8 infl=13.5 crime=40.3
+
+Crisis clusters (severity >= 55.0, BFS over proximity graph): 3
+  cluster 0: 25 regions, mean SI 66.2 -> Karachi, Thatta, Jacobabad, Khairpur, Ghotki, Peshawar, Mardan, Swat, Kohat, Bannu, Dera Ismail Khan, Charsadda, ...
+  cluster 1: 1 regions, mean SI 62.0 -> Umerkot
+  cluster 2: 1 regions, mean SI 56.0 -> Abbottabad
+
+Resource routing from hub IS-01 (Islamabad): priority P = SI / (1 + dist/dmax)
+ 1. Peshawar           P= 63.9 SI= 70.3 dist=  151.1 km  path: Islamabad > Attock > Nowshera > Peshawar
+ 2. Nowshera           P= 59.2 SI= 63.5 dist=  108.7 km  path: Islamabad > Attock > Nowshera
+ 3. Zhob               P= 55.9 SI= 75.0 dist=  515.4 km  path: Islamabad > Attock > Kohat > Mianwali > Dera Ismail Khan > Zhob
+ 4. Abbottabad         P= 54.0 SI= 56.0 dist=   54.3 km  path: Islamabad > Abbottabad
+ 5. Charsadda          P= 54.0 SI= 58.9 dist=  135.7 km  path: Islamabad > Attock > Nowshera > Charsadda
+ 6. Sibi               P= 53.9 SI= 81.3 dist=  764.9 km  path: Islamabad > Attock > Kohat > Mianwali > Dera Ismail Khan > Zhob > Loralai > Sibi
+ 7. Bannu              P= 53.7 SI= 62.8 dist=  254.7 km  path: Islamabad > Attock > Kohat > Bannu
+ 8. Loralai            P= 53.5 SI= 76.6 dist=  650.3 km  path: Islamabad > Attock > Kohat > Mianwali > Dera Ismail Khan > Zhob > Loralai
+ 9. Kohat              P= 53.2 SI= 58.6 dist=  152.0 km  path: Islamabad > Attock > Kohat
+10. Quetta             P= 53.1 SI= 81.4 dist=  806.4 km  path: Islamabad > Attock > Kohat > Mianwali > Dera Ismail Khan > Zhob > Loralai > Quetta
+
+== Province summary (mean severity) ==
+  Punjab               regions=24  mean SI= 41.1
+  Sindh                regions=14  mean SI= 52.9
+  Khyber Pakhtunkhwa   regions=12  mean SI= 59.1
+  Balochistan          regions=10  mean SI= 76.2
+  Islamabad            regions= 1  mean SI=  5.5

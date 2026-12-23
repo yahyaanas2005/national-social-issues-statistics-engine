@@ -1,100 +1,56 @@
 # National Social Issues and Analytical Statistics Engine
 
-A high-performance, in-memory **ingestion, indexing, querying and analytics engine** for national social indicators of Pakistan, written in **C++17** with every core data structure and algorithm coded from scratch.
+**DSA Lab Terminal Project (Group 2), Data Structures and Algorithms, BED4 FA26**
 
-> **Course:** Data Structures and Algorithms (DSA) Lab — CSC-211 (DSA BED4 FA26)
-> **Group 2:** Yahya Anas (SP25-BED-098) · Syed Haseeb Shah (SP25-BED-091)
-> **Institution:** COMSATS University Islamabad
+A high-performance, in-memory **ingestion, indexing, querying and statistical analytics engine** for
+national socio-economic indicators (poverty, unemployment, literacy, healthcare access, inflation, crime)
+across districts, written in **C++17** with **every data structure and algorithm coded from scratch**.
+It does not use the STL containers, `std::sort`, SQL, `pandas` or any statistics library for its core logic.
 
----
+| Group member | Registration No. |
+|---|---|
+| Yahya Anas | SP25-BED-098 |
+| Syed Haseeb Shah | SP25-BED-091 |
 
-## Table of Contents
-
-1. [Overview](#1-overview)
-2. [The Problem](#2-the-problem)
-3. [Features](#3-features)
-4. [System Architecture](#4-system-architecture)
-5. [Data Structures and Algorithms](#5-data-structures-and-algorithms)
-6. [Statistical Methodology](#6-statistical-methodology)
-7. [Datasets and Record Schema](#7-datasets-and-record-schema)
-8. [Repository Structure](#8-repository-structure)
-9. [Getting Started](#9-getting-started)
-10. [Using the CLI](#10-using-the-cli)
-11. [Testing](#11-testing)
-12. [Benchmarking](#12-benchmarking)
-13. [Custom-Implementation Policy](#13-custom-implementation-policy)
-14. [Team and Work Division](#14-team-and-work-division)
-15. [References](#15-references)
+> **Data note (please read).** The CSV in `data/` uses real district names and approximate centroids,
+> but its **indicator values are synthetic** (seeded pseudo-random, province-level tendencies). They are
+> **not official statistics** and must not be quoted as findings about real districts. The engine reads any CSV
+> in the same 12-column layout, so a real Pakistan Bureau of Statistics or World Bank extract can be dropped in
+> (see [Using real data](#using-real-data)). Benchmarks for 10^3 to 10^6 records use generated synthetic data by design.
 
 ---
 
-## 1. Overview
+## 1. What problem does it solve?
 
-National social statistics in Pakistan — literacy, unemployment, inflation, healthcare access, crime and poverty — are published as separate, flat tables by the Pakistan Bureau of Statistics (PBS), provincial departments and international portals such as World Bank Open Data. Analysing them usually means scanning spreadsheets row by row.
+Social indicators arrive as flat tables, so every question (find a district, list districts with unemployment
+between 8% and 15%, rank the worst ten, autocomplete a name, find clusters of neighbouring crisis districts,
+correlate two indicators) is answered by scanning every row: O(n) per query, O(n log n) to rank, O(n^2) to compare
+all pairs. The engine ingests the data once, builds five complementary indexes over a single record store, and answers
+each query class in constant, logarithmic or output-sensitive time.
 
-This project treats that as a **systems problem**. Each regional observation becomes a record. The records are loaded once into a contiguous store, and five independent indexes point into that store through integer handles (no data is duplicated). Each common query shape is then answered by the data structure best suited to it:
-
-| Query | Naive approach | Our structure | Cost |
-|---|---|---|---|
-| Look up a district by code | Linear scan, O(n) | Hash table | **O(1)** average |
-| Districts with unemployment between 8% and 15% | Full scan, O(n) | AVL tree | **O(log n + m)** |
-| Top-K most critical crisis zones | Full sort, O(n log n) | Max-heap | **O(n + k log n)** |
-| Autocomplete a district or indicator name | Substring scan, O(n · L) | Trie | **O(L + s)** |
-| Clusters of neighbouring high-severity districts | Pairwise checks, O(n²) | Graph + BFS/DFS | **O(V + E)** |
-| Best route from a resource hub | — | Dijkstra (min-heap) | **O((V + E) log V)** |
-
-## 2. The Problem
-
-Holding multi-dimensional indicator data as flat tables creates five computational bottlenecks:
-
-1. **Record lookup** — finding one district's record by code costs O(n) every time.
-2. **Range filtering** — every threshold query (e.g. unemployment 8–15%) is a full O(n) scan with unordered results.
-3. **Top-K prioritisation** — sorting everything costs O(n log n) when only K results are needed.
-4. **Name and category search** — substring matching costs O(n · L) per query.
-5. **Relational and statistical analysis** — clustering adjacent districts, routing resources and correlating indicators pairwise all grow towards O(n²).
-
-The engine ingests the data once, builds complementary indexes over it, and answers each query class in sub-linear or output-sensitive time, while computing exact statistics without any external library.
-
-## 3. Features
-
-- **Point lookup** of any district or issue record by region code.
-- **Range queries** on severity or any indicator, returned already in sorted order.
-- **Top-K crisis zones** ranked by a composite Severity Index.
-- **Prefix search / autocomplete** for districts, indicators and policy categories.
-- **Crisis-cluster detection** — connected groups of neighbouring districts above a severity threshold.
-- **Resource routing** — least-cost paths from a resource hub to under-served districts.
-- **Multi-criteria ranking** with a stable Merge Sort (severity, then population/poverty as tie-breakers).
-- **Descriptive statistics** — mean, median, variance, standard deviation, coefficient of variation.
-- **Running median** of a data stream using a dual heap.
-- **Pearson correlation** between any two indicators.
-- **Validated CSV ingestion** that counts and reports malformed rows instead of dropping them silently.
-- **Benchmark harness** comparing every indexed operation against its naive baseline from 10³ to 10⁶ records.
-
-## 4. System Architecture
-
-The engine is a five-stage pipeline:
+## 2. Architecture
 
 ```
 +---------------------------------------------+
 | 1. DATA INGESTION                           |
-| CSV / JSON files (PBS, World Bank extracts) |
+| CSV files (PBS / World Bank style extracts) |
 +---------------------------------------------+
                       |
                       v
 +---------------------------------------------+
 | 2. PARSING AND CLEANING                     |
-| tokenise, type-check, impute, normalise     |
+| validate fields, ranges, duplicates, coords |
 +---------------------------------------------+
                       |
                       v
 +---------------------------------------------+
 | 3. MULTI-STRUCTURE INDEXING LAYER           |
-| Record store : dynamic array                |
+| Record store : dynamic array (Vector<T>)    |
 | Hash table   : region code -> record        |
-| AVL tree     : severity key -> ordered set  |
+| AVL trees    : one per indicator + severity |
 | Max-heap     : Top-K crisis zones           |
-| Trie         : name / category prefixes     |
-| Graph (adj. list): district links           |
+| Trie         : name prefix search           |
+| Graph (adj. list): district proximity       |
 +---------------------------------------------+
                       |
                       v
@@ -112,272 +68,191 @@ The engine is a five-stage pipeline:
 +---------------------------------------------+
 ```
 
-**Key design idea:** records are stored **once** in the record store. The hash table, AVL tree, heap, trie and graph hold only integer record handles, so adding an index costs memory for pointers, not for copies of the data.
+### Module to data structure mapping
 
-## 5. Data Structures and Algorithms
+n = records, m = results returned, k = Top-K size, L = key length, V/E = graph vertices/edges.
 
-Notation: *n* = records, *m* = results returned, *k* = Top-K size, *L* = key length, *V*/*E* = graph vertices/edges, *s* = characters in matches.
-
-| Module | Data structure / algorithm | Role | Time (best / average / worst) | Space |
+| Module | File | Structure / algorithm | Time (best / avg / worst) | Space |
 |---|---|---|---|---|
-| **M1** Record store | Custom dynamic array `Vector<T>` (doubling growth) | Holds one record per district-indicator-year; cache-friendly for column statistics | Append O(1) / O(1) amortised / O(n) on resize; index O(1) | O(n) |
-| **M2** Region registry | Hash table, separate chaining, load factor ≤ 0.75 with rehashing | Fetch a record by region code or issue ID | O(1) / O(1) / O(n) | O(n + b) |
-| **M3** Severity range index | AVL tree keyed on (severity, region code) | Range queries and sorted severity order without re-sorting | Search O(1) / O(log n) / O(log n); range O(log n + m) | O(n) |
-| **M4** Crisis priority queue | Binary max-heap on Severity Index | Extract Top-K critical zones; linear-time build | Build O(n); extract-max O(log n); Top-K O(n + k log n) | O(n) |
-| **M5** Indicator search | Trie (prefix tree) | Autocomplete districts, indicators, categories | Insert/search O(L); prefix enumeration O(L + s) | O(σ · N · L) worst |
-| **M6** Regional graph | Weighted graph, adjacency list | Models neighbouring districts; weight = distance or inverse correlation | Build O(V + E); edge lookup O(deg v) | O(V + E) |
-| **M7** Cluster detection | BFS and DFS on a thresholded subgraph | Finds connected groups of high-severity districts | O(V + E) | O(V) |
-| **M8** Resource routing | Dijkstra's algorithm with a binary min-heap | Least-cost paths from a resource hub | O((V + E) log V) | O(V) |
-| **M9** Multi-criteria ranking | Merge Sort (stable, composite comparator); Quick Sort as baseline | Rank by severity, then population/poverty | Merge O(n log n); Quick O(n log n) avg, O(n²) worst | Merge O(n); Quick O(log n) |
-| **M10** Median | Quickselect; dual heap (max-heap + min-heap) | One-off median and streaming running median | Quickselect O(n) avg; dual-heap insert O(log n), read O(1) | O(1) / O(n) |
-| **M11** Descriptive statistics | Single-pass mean, Welford variance, Pearson r | Dispersion and correlation without storing intermediates | O(n) | O(1) |
-| **M12** CLI and reports | Command parser and formatter | Interactive queries, reports, benchmark runner | O(output) + query cost | O(output) |
+| Record store | `include/dsa/vector.hpp` | Dynamic array, doubling growth | append O(1) / O(1) amortised / O(n); access O(1) | O(n) |
+| Region registry | `hashtable.hpp` | Separate-chaining hash table, polynomial hash, prime bucket counts, rehash at load 0.75 | O(1) / O(1) / O(n) | O(n + buckets) |
+| Range index | `avl.hpp` | AVL tree keyed on (value, id) | search/insert/delete O(log n) (height <= 1.44 log2(n+2)); range query O(log n + m) | O(n) |
+| Crisis queue | `heap.hpp` | Binary heap (max or min), bottom-up build, non-destructive Top-K via auxiliary index heap | build O(n); push/pop O(log n); Top-K O(k log k) after build | O(n) |
+| Name search | `trie.hpp` | Case-insensitive trie, sorted first-child/next-sibling lists | insert/find O(L); prefix enumeration O(L + s) | O(total characters) |
+| Regional graph | `graph.hpp` | Weighted undirected adjacency list | build O(V + E) | O(V + E) |
+| Cluster detection | `graph.hpp` | BFS and DFS connected components (with active-vertex mask) | O(V + E) | O(V) |
+| Resource routing | `graph.hpp` | Dijkstra with binary min-heap | O((V + E) log V) | O(V) |
+| Ranking | `sorting.hpp` | Merge Sort (stable), Quick Sort (median-of-3), Insertion Sort (baseline) | merge O(n log n) always; quick O(n log n) avg, O(n^2) worst | merge O(n); quick O(log n) |
+| Median | `sorting.hpp`, `stats.hpp` | Quickselect; dual-heap running median | quickselect O(n) avg; running median insert O(log n), read O(1) | O(1) / O(n) |
+| Statistics | `stats.hpp` | Mean, Welford variance and std. dev., one-pass Pearson r | O(n) | O(1) |
+| Engine + CLI | `engine.hpp`, `src/main.cpp` | Glue, CSV parser, Severity Index, report | O(output) + query cost | O(n) |
 
-**Worst-case notes**
+## 3. Statistical methodology
 
-- The hash table degrades to O(n) only if every key collides. A polynomial string hash, a prime bucket count and rehashing at load factor 0.75 make this negligible on region codes.
-- AVL rebalancing keeps the height at most 1.44 log₂(n + 2), so its worst case equals its average case.
-- Quick Sort's O(n²) worst case is mitigated with a median-of-three pivot; Quickselect uses the same pivot rule.
+Each indicator is min-max normalised to [0, 1] and oriented so that larger always means worse
+(literacy and healthcare are inverted). The **Severity Index** is
 
-## 6. Statistical Methodology
+`SI_i = 100 * sum_j w_j * d_ij`, weights `w` = poverty 0.25, unemployment 0.20, literacy 0.15,
+healthcare 0.15, inflation 0.15, crime 0.10 (sum = 1, configurable in `Engine::weights`).
 
-All formulas are computed by the project's own code in one pass or a bounded number of passes.
+* Variance uses **Welford's** single-pass recurrence (numerically stable); the median uses Quickselect.
+* **Pearson r** is computed in one pass with co-moment updates and reports "undefined" for zero variance.
+* **Crisis clusters**: BFS connected components of the subgraph of districts with `SI >= tau` (default 55).
+* **Resource-access priority** from a hub `h`: `P_i = SI_i / (1 + dist(h,i) / dist_max)`, with `dist` from Dijkstra.
+* The **graph** joins each district to its 4 nearest districts by great-circle (haversine) distance, a
+  proximity graph and not a map of administrative borders.
 
-### 6.1 Normalisation and Severity Index
-
-Each indicator is min-max scaled to [0, 1] and oriented so that **a larger value always means worse conditions**. "Higher is better" indicators (literacy, healthcare access) are inverted.
-
-```
-x̃ij = (xij − min xij) / (max xij − min xij)
-dij  = x̃ij          if higher is worse
-       1 − x̃ij      if higher is better
-```
-
-The composite **Severity Index** of region *i* is a weighted sum on a 0–100 scale:
+## 4. Project structure
 
 ```
-SIi = 100 × Σj wj · dij        where wj ≥ 0 and Σ wj = 1
+include/dsa/    util, vector, hashtable, avl, heap, trie, graph, sorting, stats, engine  (all custom, header-only)
+src/main.cpp    command-line interface / interactive shell
+tests/          test_all.cpp - unit tests + randomised cross-checks against brute force (20,100 checks)
+bench/          bench.cpp - naive vs indexed benchmark, 10^3 .. 10^6 records
+tools/          gen_data.cpp - writes the synthetic sample CSV
+data/           pakistan_districts_synthetic.csv (61 districts, SYNTHETIC values)
+results/        benchmark_results.md / .csv (output of the benchmark)
+docs/           sample_report.txt (output of the `report` command)
+Makefile
 ```
 
-Default weights (configurable):
+## 5. Build and run
 
-| Indicator | Weight |
-|---|---|
-| Poverty | 0.25 |
-| Unemployment | 0.20 |
-| Literacy | 0.15 |
-| Healthcare access | 0.15 |
-| Inflation | 0.15 |
-| Crime index | 0.10 |
+Requirements: a C++17 compiler (`g++` 9 or newer) and `make`. No external libraries.
 
-Both the AVL tree and the max-heap are keyed on SIi.
-
-### 6.2 Central Tendency and Dispersion
-
-- **Mean** — one pass.
-- **Median** — middle order statistic via Quickselect, or read from the dual heap's roots; the two middle values are averaged when *n* is even.
-- **Variance and standard deviation** — Welford's single-pass recurrence, which avoids the cancellation error of the naive sum-of-squares formula:
-
-```
-Mk = Mk−1 + (xk − Mk−1) / k
-Sk = Sk−1 + (xk − Mk−1)(xk − Mk)
-s² = Sn / (n − 1),   s = √s²
+```bash
+make              # builds engine, gen_data, test_all, run_bench
+make test         # runs all unit tests
+make run          # interactive shell on the sample data
+./engine data/pakistan_districts_synthetic.csv top 5      # one-shot command
+make benchmark    # re-runs the benchmark (about 15 seconds), writes results/
 ```
 
-- **Coefficient of variation** CV = s / x̄, to compare dispersion across indicators in different units.
+Without `make`: `g++ -std=c++17 -O2 -Wall -Wextra -o engine src/main.cpp`.
 
-### 6.3 Regional Correlation
+### Commands
 
-Pearson's *r* between indicators X and Y over *n* regions, computed in one pass over paired values. It lies in [−1, 1] and is undefined when either indicator has zero variance.
-
-```
-r = Σ(xi − x̄)(yi − ȳ) / ( √Σ(xi − x̄)² · √Σ(yi − ȳ)² )
-```
-
-### 6.4 Graph Metrics
-
-- **Vertices** are districts; an **edge** joins two districts that share a border.
-- **Edge weight** is the distance δ(u, v) in km between district centroids.
-- **Dijkstra** gives the least-cost distance δ(h, i) from a resource hub *h*.
-- **Resource-access priority** discounts severity by remoteness:
-
-```
-Pi = SIi / (1 + δ(h, i) / δmax)
-```
-
-- **Crisis clusters** are the connected components (found by BFS) of the subgraph of districts with SIi ≥ τ (default τ = 60). Clusters are ranked by size and mean severity.
-
-## 7. Datasets and Record Schema
-
-### 7.1 Data sources
-
-| Source | Indicators | Native format | Handling |
-|---|---|---|---|
-| [Pakistan Bureau of Statistics](https://www.pbs.gov.pk) | Labour force and unemployment, consumer price inflation, social and living standards measures (literacy, health access) | PDF / Excel tables | Exported to CSV, cleaned by the ingestion module |
-| [World Bank Open Data](https://data.worldbank.org) | Pakistan series for poverty, literacy, unemployment, health access, inflation | CSV / JSON | Parsed directly |
-| Synthetic generator (project code) | Same schema, 10³ to 10⁶ records | Generated CSV | Scalability benchmarks only; always labelled synthetic |
-
-District-level coverage varies by indicator and year, so the **real datasets validate correctness** on actual figures, while the **synthetic datasets test scalability**.
-
-### 7.2 Record schema
-
-| Field | Type | Description |
+| Command | Meaning | Structure used |
 |---|---|---|
-| `regionCode` | `char[12]` | Unique region/district code — hash table key |
-| `regionName` | `char[48]` | Name — trie key |
-| `province` | `char[24]` | Province for grouping and reports |
-| `year` | `int` | Observation year |
-| `indicatorId` | `int` | Indicator identifier (literacy, unemployment, …) |
-| `value` | `double` | Raw indicator value |
-| `severity` | `double` | Derived Severity Index in [0, 100] — AVL and heap key |
+| `get <code>` | one region by code | hash table |
+| `range <indicator or severity> <lo> <hi>` | all regions with value in [lo, hi], ascending | AVL tree |
+| `top <k>` | the k highest-severity regions | max-heap |
+| `search <prefix>` | autocomplete on region names | trie |
+| `rank [n]` | ranking by severity, then poverty, then name | Merge Sort |
+| `stats <indicator or severity>` | mean, median, variance, std dev, CV, min, max | Welford, Quickselect |
+| `corr <a> <b>` | Pearson correlation | one-pass co-moments |
+| `clusters [tau]` | clusters of adjacent regions with severity >= tau | BFS |
+| `route [hub] [n]` | highest-priority regions by shortest path from a hub | Dijkstra |
+| `report [file]` | full analytical report (see `docs/sample_report.txt`) | all |
 
-## 8. Repository Structure
+Indicators: `poverty unemployment literacy healthcare inflation crime severity`.
+
+### Example session (real output on the sample data)
 
 ```
-.
-├── README.md
-├── Makefile
-├── include/                 # Header files (one per structure/module)
-│   ├── Vector.h             # M1  custom dynamic array
-│   ├── HashTable.h          # M2  chained hash table
-│   ├── AVLTree.h            # M3  AVL tree with range query
-│   ├── MaxHeap.h            # M4  binary max-heap / Top-K
-│   ├── Trie.h               # M5  prefix tree
-│   ├── Graph.h              # M6–M8 weighted graph, BFS, DFS, Dijkstra
-│   ├── Sorting.h            # M9  Merge Sort, Quick Sort
-│   ├── Statistics.h         # M10–M11 Quickselect, dual-heap median, Welford, Pearson, Severity Index
-│   ├── Record.h             # record schema
-│   └── CsvParser.h          # ingestion and cleaning
-├── src/                     # Implementations + CLI (M12)
-│   └── main.cpp
-├── tests/                   # Unit tests for every public operation
-├── benchmarks/              # Naive-vs-indexed benchmark harness
-├── data/
-│   ├── raw/                 # Original PBS / World Bank downloads
-│   ├── clean/               # Cleaned CSVs used by the engine
-│   └── synthetic/           # Generated benchmark datasets
-└── docs/                    # Project proposal and final report
+$ ./engine data/pakistan_districts_synthetic.csv get PB-01
+PB-01    Lahore             Punjab              SI= 41.9  pov=23.6 unemp= 4.9 lit=73.3 health=57.3 infl=10.6 crime=49.2
+
+$ ./engine data/pakistan_districts_synthetic.csv range unemployment 8 9.1
+6 regions with unemployment in [8.00, 9.10] (ascending):
+KP-02    Mardan             Khyber Pakhtunkhwa  SI= 55.1  pov=18.7 unemp= 8.1 lit=48.2 health=62.7 infl=11.9 crime=44.6
+BL-01    Quetta             Balochistan         SI= 81.4  pov=43.2 unemp= 8.2 lit=41.5 health=35.3 infl=12.5 crime=43.3
+KP-06    Bannu              Khyber Pakhtunkhwa  SI= 62.8  pov=27.1 unemp= 8.7 lit=51.7 health=52.1 infl=11.6 crime=43.4
+KP-08    Mansehra           Khyber Pakhtunkhwa  SI= 54.3  pov=20.3 unemp= 8.9 lit=52.2 health=50.0 infl=11.4 crime=26.6
+BL-09    Kalat              Balochistan         SI= 84.3  pov=47.9 unemp= 9.0 lit=43.9 health=35.9 infl=12.5 crime=38.9
+KP-04    Swat               Khyber Pakhtunkhwa  SI= 55.6  pov=18.9 unemp= 9.1 lit=52.3 health=60.0 infl=12.6 crime=29.8
+
+$ ./engine data/pakistan_districts_synthetic.csv top 3
+Top 3 crisis zones (max-heap):
+ 1. BL-09    Kalat              Balochistan         SI= 84.3  pov=47.9 unemp= 9.0 lit=43.9 health=35.9 infl=12.5 crime=38.9
+ 2. BL-01    Quetta             Balochistan         SI= 81.4  pov=43.2 unemp= 8.2 lit=41.5 health=35.3 infl=12.5 crime=43.3
+ 3. BL-05    Sibi               Balochistan         SI= 81.3  pov=37.8 unemp= 9.8 lit=36.0 health=30.6 infl=11.8 crime=36.5
+
+$ ./engine data/pakistan_districts_synthetic.csv search ka
+3 match(es) for prefix 'ka':
+BL-09    Kalat              Balochistan         SI= 84.3  pov=47.9 unemp= 9.0 lit=43.9 health=35.9 infl=12.5 crime=38.9
+SD-01    Karachi            Sindh               SI= 57.2  pov=23.9 unemp= 7.6 lit=58.7 health=51.8 infl=12.2 crime=40.2
+PB-15    Kasur              Punjab              SI= 32.9  pov=13.8 unemp= 4.2 lit=78.5 health=66.6 infl=12.3 crime=40.7
+
+$ ./engine data/pakistan_districts_synthetic.csv corr poverty literacy
+Pearson r(poverty, literacy) = -0.7347
+
+$ ./engine data/pakistan_districts_synthetic.csv clusters 55
+Crisis clusters (severity >= 55.0, BFS over proximity graph): 3
+  cluster 0: 25 regions, mean SI 66.2 -> Karachi, Thatta, Jacobabad, Khairpur, Ghotki, Peshawar, Mardan, Swat, Kohat, Bannu, Dera Ismail Khan, Charsadda, ...
+  cluster 1: 1 regions, mean SI 62.0 -> Umerkot
+  cluster 2: 1 regions, mean SI 56.0 -> Abbottabad
+
+$ ./engine data/pakistan_districts_synthetic.csv route IS-01 4
+Resource routing from hub IS-01 (Islamabad): priority P = SI / (1 + dist/dmax)
+ 1. Peshawar           P= 63.9 SI= 70.3 dist=  151.1 km  path: Islamabad > Attock > Nowshera > Peshawar
+ 2. Nowshera           P= 59.2 SI= 63.5 dist=  108.7 km  path: Islamabad > Attock > Nowshera
+ 3. Zhob               P= 55.9 SI= 75.0 dist=  515.4 km  path: Islamabad > Attock > Kohat > Mianwali > Dera Ismail Khan > Zhob
+ 4. Abbottabad         P= 54.0 SI= 56.0 dist=   54.3 km  path: Islamabad > Abbottabad
 ```
 
-## 9. Getting Started
+## 6. Using real data
 
-### Prerequisites
+Create a CSV with this header and one row per region (no commas inside fields):
 
-- A C++17 compiler — **g++ (GCC) 9 or later** recommended
-- **make**
-- Git
-
-On Windows, use MinGW-w64, MSYS2 or WSL.
-
-### Clone and build
-
-```bash
-git clone https://github.com/yahyaanas2005/national-social-issues-statistics-engine.git
-cd national-social-issues-statistics-engine
-make
+```
+code,name,province,year,poverty,unemployment,literacy,healthcare,inflation,crime,lat,lon
 ```
 
-The project compiles with:
+Lines starting with `#` are ignored. Malformed rows (wrong field count, non-numeric or out-of-range values,
+bad coordinates, duplicate codes) are **rejected and counted**, and the first few reasons are printed, never silently dropped.
+Suitable sources are the [Pakistan Bureau of Statistics](https://www.pbs.gov.pk) and
+[World Bank Open Data](https://data.worldbank.org); export the indicators you need and map them to these columns.
 
-```bash
-g++ -std=c++17 -O2 -Wall -Wextra
-```
+## 7. Testing
 
-### Run
+`make test` runs 20,100 checks, including randomised cross-checks of every structure against a brute-force
+or `std::sort` oracle (the STL is used **only** in `tests/` as an independent oracle):
 
-```bash
-./engine data/clean/pakistan_indicators.csv
-```
+* hash table vs linear search, rehashing, update-on-duplicate, deletion;
+* AVL invariants (BST order, cached heights, balance factor in {-1, 0, 1}) after inserts and removals, sorted-input
+  worst case, range query vs full scan;
+* heap order, Top-K vs full sort, min-heap; trie vs linear prefix scan; Merge/Quick/Insertion sort vs `std::sort`,
+  stability of Merge Sort, Quickselect vs sorted array;
+* BFS vs DFS vs union-find components, Dijkstra vs Bellman-Ford, a hand-checked shortest-path graph;
+* variance on a large-offset dataset (numerical stability), Pearson on perfect and textbook cases, running median vs sort;
+* CSV loader on malformed input. The suite also passes cleanly under AddressSanitizer and UBSanitizer.
 
-## 10. Using the CLI
+## 8. Benchmark results (measured)
 
-After loading a dataset, the engine opens an interactive query shell. Typical commands:
+Run on the development machine with `g++ -O2`; synthetic data; full tables in
+[`results/benchmark_results.md`](results/benchmark_results.md).
 
-| Command | What it does | Structure used |
-|---|---|---|
-| `lookup <regionCode>` | Show one district's record | Hash table |
-| `range <low> <high>` | Districts with severity in [low, high], sorted | AVL tree |
-| `topk <k>` | The k most critical crisis zones | Max-heap |
-| `search <prefix>` | Autocomplete districts/indicators | Trie |
-| `clusters [threshold]` | Connected high-severity clusters (default 60) | Graph + BFS |
-| `route <hubCode>` | Least-cost paths from a resource hub | Dijkstra |
-| `rank` | Multi-criteria ranking report | Merge Sort |
-| `stats <indicator>` | Mean, median, variance, std. dev., CV | Statistics module |
-| `corr <indicatorA> <indicatorB>` | Pearson correlation | Statistics module |
-| `benchmark` | Run naive-vs-indexed timings | Benchmark harness |
-| `help` / `exit` | Help / quit | — |
+| Operation (per query) | n = 1,000 | n = 1,000,000 | Naive growth | Indexed growth |
+|---|---|---|---|---|
+| Lookup by code | naive 916 ns / indexed 15 ns | naive 565.9 us / indexed 182 ns (3,111x faster) | O(n) | O(1) |
+| Range query (about 10 results) | naive 1.8 us / indexed 96 ns | naive 3.1 ms / indexed 2.3 us (1,361x faster) | O(n) | O(log n) |
+| Top-10 crisis zones | naive 842 ns / indexed 87 ns | naive 727.9 us / indexed 89 ns (8,220x faster) | O(n) | O(1) in n |
+| Prefix search | naive 1.4 us / indexed 92 ns | naive 2.5 ms / indexed 4.4 us (583x faster) | O(n) | O(L + s) |
 
-## 11. Testing
+Absolute times depend on the machine; the shape of the growth is the point. See the report for discussion.
 
-```bash
-make test
-```
+## 9. Custom-implementation policy
 
-| Metric | Target | Method |
-|---|---|---|
-| Functional correctness | 100% of unit tests pass for every structure | Assertion harness; results compared against brute-force output on the same data |
-| Numerical accuracy | Mean, variance and Pearson r agree with a reference spreadsheet within 10⁻⁶ | Side-by-side check on the real datasets |
-| Structural invariants | AVL balance factor stays in {−1, 0, 1}; heap property holds after every operation | Invariant-check functions run in the tests |
-| Data quality | Malformed rows are counted and reported, not dropped silently | Ingestion report |
+`include/` and `src/` use no STL containers or algorithms: no `std::vector`, `std::map`, `std::unordered_map`,
+`std::set`, `std::queue`, `std::stack`, `std::priority_queue`, `std::string`, `std::sort`, `std::nth_element`, `std::make_heap`.
+Only C library facilities are used: `<cstdio>` (file/console I/O), `<cstdlib>` (`strtod`, `strtol`, `atoi`),
+`<cmath>`, `<cstdint>`, and `<chrono>` (timing, benchmark only).
 
-## 12. Benchmarking
+## 10. Known limitations
 
-```bash
-make benchmark
-```
+* Sample indicator values are synthetic (see the data note above).
+* The graph is a k-nearest-neighbour proximity graph built in O(n^2); it suits hundreds or a few thousand regions, not 10^6.
+* The data model is one snapshot per run (one row per region and year); multi-year series are not modelled.
+* CSV fields cannot contain commas. Region names are assumed unique (the trie keeps one id per name).
+* The AVL and heap are in memory only; there is no persistence.
 
-Each operation is timed on **n = 10³, 10⁴, 10⁵ and 10⁶** records, using the median of at least five runs after a warm-up run.
+## 11. References
 
-| Operation | Naive baseline | Indexed method | Expected scaling (naive vs indexed) |
-|---|---|---|---|
-| Lookup by region code | Linear scan | Hash table | O(n) vs O(1) |
-| Range query (8% to 15%) | Full scan + sort of matches | AVL range query | O(n) vs O(log n + m) |
-| Top-K critical zones | Full sort | Max-heap | O(n log n) vs O(n + k log n) |
-| Prefix autocomplete | Substring comparison | Trie | O(n · L) vs O(L + s) |
-| Running median | Re-sort on every arrival | Dual-heap median | O(n log n) vs O(log n) per insert |
-| Region similarity | Nested loops | Graph neighbours only | O(n²) vs O(V + E) |
-| Sorting | Insertion sort (10³–10⁴ only) | Merge Sort | O(n²) vs O(n log n) |
-
-The target is a speed-up that grows with *n* and exceeds **100×** for lookup and range queries at n = 10⁶. This is a goal to be tested, not a guaranteed figure; the benchmark report states the measured values whatever they turn out to be.
-
-## 13. Custom-Implementation Policy
-
-Every data structure and algorithm listed above is written by the team. The following are **not used in core logic**:
-
-`std::vector`, `std::map`, `std::unordered_map`, `std::set`, `std::priority_queue`, `std::sort`, `std::nth_element`, SQL engines, and statistical libraries.
-
-Standard library use is limited to I/O, strings for parsing, and timing (`<chrono>`) in the benchmark harness.
-
-## 14. Team and Work Division
-
-Each member owns a complete vertical slice — implementation through unit tests — and both share design, integration and reporting.
-
-| WBS | Work package | Owner |
-|---|---|---|
-| 1.0 | Requirements, record schema, architecture design | Both |
-| 2.1 | Record store, CSV/JSON parser, cleaning and normalisation | Yahya Anas |
-| 2.2 | Hash table with chaining and rehashing (M2) | Yahya Anas |
-| 2.3 | AVL tree with range query (M3) | Yahya Anas |
-| 2.4 | Merge Sort, Quick Sort, composite comparators (M9) | Yahya Anas |
-| 3.1 | Binary max-heap and Top-K extraction (M4) | Syed Haseeb Shah |
-| 3.2 | Trie with prefix autocomplete (M5) | Syed Haseeb Shah |
-| 3.3 | Weighted graph, BFS, DFS, Dijkstra (M6–M8) | Syed Haseeb Shah |
-| 3.4 | Quickselect, dual-heap median, Welford, Pearson r, Severity Index (M10–M11) | Syed Haseeb Shah |
-| 4.0 | Dataset acquisition and integration (PBS, World Bank) | Yahya Anas |
-| 5.0 | Command-line interface and report generator (M12) | Syed Haseeb Shah |
-| 6.0 | Benchmark harness and complexity analysis | Both (Yahya: timing; Haseeb: graph and statistics cases) |
-| 7.0 | Integration testing, final report, demonstration | Both |
-
-## 15. References
-
-1. T. H. Cormen, C. E. Leiserson, R. L. Rivest and C. Stein, *Introduction to Algorithms*, 4th ed. MIT Press, 2022.
-2. R. Sedgewick and K. Wayne, *Algorithms*, 4th ed. Addison-Wesley, 2011.
-3. D. E. Knuth, *The Art of Computer Programming, Vol. 3: Sorting and Searching*, 2nd ed. Addison-Wesley, 1998.
-4. G. M. Adelson-Velsky and E. M. Landis, "An algorithm for the organization of information," *Doklady Akademii Nauk SSSR*, vol. 146, no. 2, pp. 263–266, 1962.
-5. Pakistan Bureau of Statistics, Government of Pakistan — https://www.pbs.gov.pk
-6. World Bank, "World Bank Open Data" — https://data.worldbank.org
-7. E. W. Dijkstra, "A note on two problems in connexion with graphs," *Numerische Mathematik*, vol. 1, no. 1, pp. 269–271, 1959.
-
----
-
-*Developed for the DSA Lab (CSC-211) at COMSATS University Islamabad.*
+1. T. H. Cormen, C. E. Leiserson, R. L. Rivest and C. Stein, *Introduction to Algorithms*, 4th ed., MIT Press, 2022.
+2. R. Sedgewick and K. Wayne, *Algorithms*, 4th ed., Addison-Wesley, 2011.
+3. D. E. Knuth, *The Art of Computer Programming, Vol. 3: Sorting and Searching*, 2nd ed., Addison-Wesley, 1998.
+4. G. M. Adelson-Velsky and E. M. Landis, "An algorithm for the organization of information," *Doklady Akademii Nauk SSSR*, vol. 146, no. 2, pp. 263-266, 1962.
+5. E. W. Dijkstra, "A note on two problems in connexion with graphs," *Numerische Mathematik*, vol. 1, no. 1, pp. 269-271, 1959.
+6. Pakistan Bureau of Statistics, https://www.pbs.gov.pk
+7. World Bank Open Data, https://data.worldbank.org

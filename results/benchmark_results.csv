@@ -1,0 +1,102 @@
+group,method,n,seconds
+lookup,"Naive: linear scan, O(n)",1000,9.16371e-07
+lookup,"Naive: linear scan, O(n)",10000,7.3830745e-06
+lookup,"Naive: linear scan, O(n)",100000,8.462595e-05
+lookup,"Naive: linear scan, O(n)",1000000,0.00056587635
+lookup,"Hash table, O(1)",1000,1.463461e-08
+lookup,"Hash table, O(1)",10000,2.9665555e-08
+lookup,"Hash table, O(1)",100000,8.6708245e-08
+lookup,"Hash table, O(1)",1000000,1.81885205e-07
+range,"Naive: full scan, O(n)",1000,1.584141e-06
+range,"Naive: full scan, O(n)",10000,2.62342805e-05
+range,"Naive: full scan, O(n)",100000,0.000265602675
+range,"Naive: full scan, O(n)",1000000,0.00335938835
+range,"AVL range query, O(log n + m)",1000,6.39847e-08
+range,"AVL range query, O(log n + m)",10000,1.903704e-07
+range,"AVL range query, O(log n + m)",100000,2.3669944e-06
+range,"AVL range query, O(log n + m)",1000000,4.53383724e-05
+range2,"Naive: full scan, O(n)",1000,1.7975795e-06
+range2,"Naive: full scan, O(n)",10000,2.59047925e-05
+range2,"Naive: full scan, O(n)",100000,0.000279735525
+range2,"Naive: full scan, O(n)",1000000,0.0031351916
+range2,"AVL range query, O(log n + m)",1000,9.61055e-08
+range2,"AVL range query, O(log n + m)",10000,1.833889e-07
+range2,"AVL range query, O(log n + m)",100000,7.0609118e-07
+range2,"AVL range query, O(log n + m)",1000000,2.30392316e-06
+topk,"Naive A: copy + full Merge Sort, O(n log n)",1000,4.18691e-05
+topk,"Naive A: copy + full Merge Sort, O(n log n)",10000,0.0007063617
+topk,"Naive A: copy + full Merge Sort, O(n log n)",100000,0.0097654476
+topk,"Naive A: copy + full Merge Sort, O(n log n)",1000000,0.130563147
+topk,"Naive B: one pass keeping best 10, O(n k)",1000,8.4244e-07
+topk,"Naive B: one pass keeping best 10, O(n k)",10000,4.8241185e-06
+topk,"Naive B: one pass keeping best 10, O(n k)",100000,4.1852325e-05
+topk,"Naive B: one pass keeping best 10, O(n k)",1000000,0.00072793845
+topk,"Max-heap Top-K, O(k log k) after build",1000,8.738665e-08
+topk,"Max-heap Top-K, O(k log k) after build",10000,8.656485e-08
+topk,"Max-heap Top-K, O(k log k) after build",100000,1.4531195e-07
+topk,"Max-heap Top-K, O(k log k) after build",1000000,8.85561e-08
+topk,"Max-heap build (heapify), O(n) one-off",1000,1.1285e-05
+topk,"Max-heap build (heapify), O(n) one-off",10000,0.000111834
+topk,"Max-heap build (heapify), O(n) one-off",100000,0.001457963
+topk,"Max-heap build (heapify), O(n) one-off",1000000,0.015605055
+prefix,"Naive: scan all names, O(n*L)",1000,1.371781e-06
+prefix,"Naive: scan all names, O(n*L)",10000,1.40049605e-05
+prefix,"Naive: scan all names, O(n*L)",100000,0.00014463482
+prefix,"Naive: scan all names, O(n*L)",1000000,0.00253683675
+prefix,"Trie prefix search, O(L + s)",1000,9.19093e-08
+prefix,"Trie prefix search, O(L + s)",10000,2.167872e-07
+prefix,"Trie prefix search, O(L + s)",100000,1.2366045e-06
+prefix,"Trie prefix search, O(L + s)",1000000,4.3501477e-06
+sort,"Insertion sort, O(n^2)",1000,0.00011618365
+sort,"Insertion sort, O(n^2)",10000,0.0100847664
+sort,"Insertion sort, O(n^2)",100000,1.07837869
+sort,"Merge Sort, O(n log n)",1000,4.23079e-05
+sort,"Merge Sort, O(n log n)",10000,0.0006560596
+sort,"Merge Sort, O(n log n)",100000,0.00858596833
+sort,"Merge Sort, O(n log n)",1000000,0.102215586
+sort,"Quick Sort (median-of-3), O(n log n) avg",1000,1.64359e-05
+sort,"Quick Sort (median-of-3), O(n log n) avg",10000,0.0004715182
+sort,"Quick Sort (median-of-3), O(n log n) avg",100000,0.005998971
+sort,"Quick Sort (median-of-3), O(n log n) avg",1000000,0.072665802
+median,"Naive: sort then pick middle, O(n log n)",1000,3.67071e-05
+median,"Naive: sort then pick middle, O(n log n)",10000,0.00065204565
+median,"Naive: sort then pick middle, O(n log n)",100000,0.0091680804
+median,"Naive: sort then pick middle, O(n log n)",1000000,0.102923834
+median,"Quickselect, O(n) average",1000,6.13744999e-06
+median,"Quickselect, O(n) average",10000,0.0001053561
+median,"Quickselect, O(n) average",100000,0.0011442122
+median,"Quickselect, O(n) average",1000000,0.0126260523
+stream,"Naive: re-sort after every arrival",1000,0.019102182
+stream,"Naive: re-sort after every arrival",10000,3.21204156
+stream,"Dual-heap running median",1000,4.6617e-05
+stream,"Dual-heap running median",10000,0.000512594
+stream,"Dual-heap running median",100000,0.005386512
+stream,"Dual-heap running median",1000000,0.056070992
+graph,"BFS components, O(V+E)",1000,4.2484e-06
+graph,"BFS components, O(V+E)",10000,5.10802e-05
+graph,"BFS components, O(V+E)",100000,0.0020513566
+graph,"BFS components, O(V+E)",1000000,0.0339512647
+graph,"DFS components, O(V+E)",1000,6.47850001e-06
+graph,"DFS components, O(V+E)",10000,6.66401e-05
+graph,"DFS components, O(V+E)",100000,0.0017215918
+graph,"DFS components, O(V+E)",1000000,0.0232538663
+graph,"Dijkstra, O((V+E) log V)",1000,3.07649e-05
+graph,"Dijkstra, O((V+E) log V)",10000,0.00074775
+graph,"Dijkstra, O((V+E) log V)",100000,0.0125962598
+graph,"Dijkstra, O((V+E) log V)",1000000,0.170957331
+build,"Hash table build (n inserts)",1000,3.8313e-05
+build,"Hash table build (n inserts)",10000,0.000320881
+build,"Hash table build (n inserts)",100000,0.004660586
+build,"Hash table build (n inserts)",1000000,0.056410525
+build,"AVL tree build (n inserts)",1000,0.000113385
+build,"AVL tree build (n inserts)",10000,0.001252029
+build,"AVL tree build (n inserts)",100000,0.028627933
+build,"AVL tree build (n inserts)",1000000,1.18888468
+build,"Trie build (n names)",1000,0.000169913
+build,"Trie build (n names)",10000,0.002195301
+build,"Trie build (n names)",100000,0.07938098
+build,"Trie build (n names)",1000000,2.53034739
+build,"Heap build (heapify)",1000,1.1285e-05
+build,"Heap build (heapify)",10000,0.000111834
+build,"Heap build (heapify)",100000,0.001457963
+build,"Heap build (heapify)",1000000,0.015605055
